@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ebubekir & Bengü ❤️</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;
+    background:radial-gradient(circle at top,#50205d 0,#21112f 45%,#100d1d 100%);overflow-x:hidden}
+  .wrap{width:min(720px,92%);margin:0 auto;padding:34px 0 60px;position:relative;z-index:2}
+  header{text-align:center;margin-bottom:26px}
+  .eyebrow{letter-spacing:3px;text-transform:uppercase;color:#ffc5dd;font-size:12px}
+  h1{font-size:clamp(32px,8vw,54px);margin:8px 0 6px;line-height:1.05}
+  .sub{color:#ead7e8;margin:0}
+  .card{background:#ffffff12;border:1px solid #ffffff27;backdrop-filter:blur(12px);border-radius:24px;padding:24px;
+    box-shadow:0 18px 55px #0005}
+  .progress{height:8px;background:#ffffff20;border-radius:20px;overflow:hidden;margin-bottom:20px}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,#ff77ad,#ffd1e2);transition:width .3s}
+  .count{color:#ffd0e3;font-size:13px;margin-bottom:10px}
+  h2{font-size:clamp(21px,5vw,28px);margin:8px 0 20px}
+  .answers{display:grid;gap:11px}
+  button{font:inherit;cursor:pointer}
+  .answer{border:1px solid #ffffff35;background:#ffffff12;color:white;text-align:left;padding:15px 17px;border-radius:14px;transition:.18s}
+  .answer:hover{background:#ffffff25;transform:translateY(-1px)}
+  .answer:focus-visible,.next:focus-visible{outline:3px solid #ffd1e2;outline-offset:3px}
+  .answer:disabled{cursor:default;opacity:.85}
+  .feedback{min-height:35px;margin:18px 0 0;font-weight:700;text-align:center;font-size:18px}
+  .next{display:none;border:0;border-radius:999px;padding:13px 24px;background:#ff8fba;color:#351328;font-weight:800;margin:8px auto 0}
+  .result{text-align:center;display:none}
+  .result .big{font-size:76px}
+  .result h2{margin:8px 0}
+  .restart{display:inline-block;margin-top:12px}
+  #effects{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+  .particle{position:absolute;top:-60px;animation:fall var(--dur) linear forwards;left:var(--left);font-size:var(--size);filter:drop-shadow(0 3px 6px #0004)}
+  @keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(540deg);opacity:.15}}
+  .burst{position:fixed;left:50%;top:50%;font-size:clamp(30px,8vw,65px);pointer-events:none;animation:pop 1.25s ease-out forwards;z-index:6}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{opacity:1;transform:translate(-50%,-50%) scale(1.35)}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
+  footer{text-align:center;color:#cbb8ce;font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<div id="effects" aria-hidden="true"></div>
+<main class="wrap">
+  <header>
+    <div class="eyebrow">İkinizin hikâyesi</div>
+    <h1>Ebubekir <span style="color:#ff9fc5">&</span> Bengü</h1>
+    <p class="sub">Bakalım birbirinizi ne kadar iyi tanıyorsunuz? 💗</p>
+  </header>
+  <section class="card" id="quiz">
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="count" id="count"></div>
+    <h2 id="question"></h2>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <button class="next" id="next">Sonraki soru →</button>
+  </section>
+  <section class="card result" id="result">
+    <div class="big">💞</div>
+    <h2>Test tamamlandı!</h2>
+    <p id="score"></p>
+    <p>Birlikte nice güzel anılara… ❤️</p>
+    <button class="next restart" id="restart" style="display:inline-block">Tekrar oyna</button>
+  </section>
+  <footer>Bu küçük test sizin hikâyeniz için hazırlandı ❤️</footer>
+</main>
+<script>
+const questions = [
+ {q:"Bengü ile ilişkinizin başlangıç tarihi ne?",a:["8 Mayıs","1 Mart","14 Şubat","8 Mart"],c:0},
+ {q:"Bengü ile aynı sınıfta mısınız?",a:["Hayır, farklı okullardayız","Evet, aynı sınıftayız","Aynı okuldayız ama farklı sınıflardayız"],c:1},
+ {q:"İlişkinizin 10. ayı hangi tarihte doluyor?",a:["1 Mart","8 Mart","8 Şubat","14 Mart"],c:1},
+ {q:"Ebubekir'in Bengü'ye okulda yapmak istediği şeylerden biri ne?",a:["Birlikte maç yapmak","Elini tutmak ve sarılmak","Aynı sırada uyumak","Beraber sınava girmek"],c:1},
+ {q:"Ebubekir'in Bengü'yle ilgili en çok istediği şeylerden biri ne?",a:["Birlikte güzel anılar biriktirmek","Birbirlerini hiç görmemek","Ayrı okullara gitmek"],c:0},
+ {q:"Bengü ile aranızın iyi olduğu dönemde kaç gündür kavga etmediğinizi söylemiştin?",a:["7 gün","19 gün","30 gün","3 gün"],c:1}
+];
+let index=0, correct=0, locked=false;
+const $=id=>document.getElementById(id);
+function render(){
+ locked=false;
+ const item=questions[index];
+ $("count").textContent=`SORU ${index+1} / ${questions.length}`;
+ $("bar").style.width=`${index/questions.length*100}%`;
+ $("question").textContent=item.q;
+ $("feedback").textContent="";
+ $("next").style.display="none";
+ $("answers").innerHTML="";
+ item.a.forEach((answer,i)=>{
+   const b=document.createElement("button");
+   b.className="answer"; b.textContent=answer;
+   b.addEventListener("click",()=>choose(i));
+   $("answers").appendChild(b);
+ });
+}
+function rain(symbols,count){
+ const area=$("effects");
+ for(let i=0;i<count;i++){
+   const p=document.createElement("span"); p.className="particle";
+   p.textContent=symbols[Math.floor(Math.random()*symbols.length)];
+   p.style.setProperty("--left",Math.random()*100+"vw");
+   p.style.setProperty("--size",(22+Math.random()*35)+"px");
+   p.style.setProperty("--dur",(2.1+Math.random()*2.2)+"s");
+   p.style.setProperty("--drift",((Math.random()-.5)*220)+"px");
+   area.appendChild(p); setTimeout(()=>p.remove(),4700);
+ }
+}
+function choose(choice){
+ if(locked)return; locked=true;
+ const item=questions[index];
+ [...$("answers").children].forEach((b,i)=>{b.disabled=true;if(i===item.c)b.style.borderColor="#ff9fc5";});
+ if(choice===item.c){
+   correct++; $("feedback").textContent="DOĞRU CEVAP! ❤️❤️❤️";
+   rain(["❤️","💖","💕","💗","💘"],42);
+   const burst=document.createElement("div");burst.className="burst";burst.textContent="💖";
+   document.body.appendChild(burst);setTimeout(()=>burst.remove(),1300);
+ }else{
+   $("feedback").textContent="Olmadııı… Üzülme 🥺💔";
+   rain(["🥺","😢","💧","💔"],24);
+   $("answers").children[choice].style.borderColor="#b8a2ff";
+ }
+ $("next").style.display="block";
+ $("next").textContent=index===questions.length-1?"Sonucu gör ❤️":"Sonraki soru →";
+}
+$("next").addEventListener("click",()=>{
+ index++;
+ if(index<questions.length)render();
+ else{
+   $("quiz").style.display="none";$("result").style.display="block";
+   $("score").textContent=`${questions.length} soruda ${correct} doğru yaptın!`;
+   $("bar").style.width="100%";
+   if(correct===questions.length)rain(["❤️","💖","💞","💘"],65);
+ }
+});
+$("restart").addEventListener("click",()=>{
+ index=0;correct=0;$("result").style.display="none";$("quiz").style.display="block";render();
+});
+render();
+</script>
+</body>
+</html>
